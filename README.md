@@ -107,6 +107,7 @@ See `examples/complete` for a working example.
 | <a name="input_sku_tier"></a> [sku\_tier](#input\_sku\_tier) | AKS SKU tier. "Free", "Standard", or "Premium". | `string` | `"Free"` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Additional tags applied to all resources. Module-level NIC tags are merged in. | `map(string)` | `{}` | no |
 | <a name="input_vnet_cidr_block"></a> [vnet\_cidr\_block](#input\_vnet\_cidr\_block) | VNet CIDR when create\_vnet=true. | `string` | `"10.0.0.0/16"` | no |
+| <a name="input_workload_identity_enabled"></a> [workload\_identity\_enabled](#input\_workload\_identity\_enabled) | If true, enable AKS workload identity, so pods can exchange their service account token for a Microsoft Entra token. The OIDC issuer it needs is always on. | `bool` | `false` | no |
 
 ## Outputs
 

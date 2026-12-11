@@ -132,6 +132,12 @@ variable "private_cluster_enabled" {
   default     = false
 }
 
+variable "workload_identity_enabled" {
+  type        = bool
+  description = "If true, enable AKS workload identity, so pods can exchange their service account token for a Microsoft Entra token. The OIDC issuer it needs is always on."
+  default     = false
+}
+
 variable "authorized_ip_ranges" {
   type        = list(string)
   description = "List of CIDRs allowed to reach the API server. Ignored when private_cluster_enabled=true."
