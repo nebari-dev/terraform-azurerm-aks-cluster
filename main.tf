@@ -124,6 +124,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     network_plugin      = var.network_plugin
     network_plugin_mode = var.network_plugin_mode
     network_data_plane  = var.network_data_plane
+    network_policy      = var.network_policy
     pod_cidr            = var.network_plugin_mode == "overlay" ? var.pod_cidr : null
     service_cidr        = var.service_cidr
     dns_service_ip      = var.dns_service_ip

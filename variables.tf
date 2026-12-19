@@ -110,6 +110,28 @@ variable "network_data_plane" {
   }
 }
 
+variable "network_policy" {
+  type        = string
+  description = "Engine that enforces Kubernetes NetworkPolicy. \"cilium\" (recommended) requires network_data_plane=\"cilium\". \"azure\" (Azure Network Policy Manager, retired on Linux on 2028-09-30) and \"calico\" require network_data_plane=\"azure\". null (default) leaves it to AKS and keeps an existing cluster's setting. Enabling an engine on an existing cluster reimages every node; see \"Network policy\" in the README."
+  default     = null
+  validation {
+    condition     = var.network_policy == null || contains(["azure", "calico", "cilium"], coalesce(var.network_policy, "none"))
+    error_message = "network_policy must be null or one of: azure, calico, cilium."
+  }
+  validation {
+    condition     = var.network_policy != "cilium" || var.network_data_plane == "cilium"
+    error_message = "network_policy=\"cilium\" requires network_data_plane=\"cilium\"."
+  }
+  validation {
+    condition     = var.network_data_plane != "cilium" || var.network_policy == null || var.network_policy == "cilium"
+    error_message = "With network_data_plane=\"cilium\", Cilium is the policy engine: set network_policy to \"cilium\" or leave it null. AKS replaces Azure Network Policy Manager and Calico when the Cilium dataplane is enabled."
+  }
+  validation {
+    condition     = var.network_policy != "azure" || var.network_plugin == "azure"
+    error_message = "network_policy=\"azure\" requires network_plugin=\"azure\"."
+  }
+}
+
 variable "service_cidr" {
   type        = string
   description = "Kubernetes service CIDR. Must not overlap with VNet or pod_cidr."

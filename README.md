@@ -27,6 +27,21 @@ provider "azurerm" {
 
 Registering requires the `*/register/action` permission on the subscription, which `Contributor` includes.
 
+## Network policy
+
+With the defaults (`network_data_plane = "azure"`, `network_policy = null`) AKS installs no NetworkPolicy engine, so `NetworkPolicy` objects are accepted but not enforced.
+
+To enforce them, use Cilium:
+
+```hcl
+network_data_plane = "cilium"
+network_policy     = "cilium"
+```
+
+`network_policy = "cilium"` requires `network_data_plane = "cilium"`, and with the Cilium dataplane the module accepts only `"cilium"` or `null`: AKS replaces Azure Network Policy Manager and Calico with Cilium when the dataplane changes. `"azure"` and `"calico"` are still accepted with the azure dataplane, but Microsoft retires Azure Network Policy Manager on Linux nodes on 2028-09-30, so prefer Cilium. Note that under Cilium a policy's `ipBlock` can't select pod or node IPs; use pod and namespace selectors for in-cluster traffic.
+
+**Existing clusters.** The azurerm provider applies these changes in place, but AKS reimages every node to carry them out: setting `network_policy` on a cluster that has none, and switching `network_data_plane` from `"azure"` to `"cilium"`, both reimage all node pools at once, with surge nodes as in a Kubernetes version upgrade. Policies are enforced only after every node is reimaged. Plan it as a maintenance window. Changing the dataplane from `"cilium"` back to `"azure"`, or switching between `"azure"` and `"calico"`, replaces the cluster. Setting `network_policy` back to `null` doesn't remove an engine; the cluster keeps the one it has.
+
 ## CI/Testing
 
 Terratest runs against a real Azure subscription. The repo needs these GitHub secrets configured:
@@ -98,6 +113,7 @@ See `examples/complete` for a working example.
 | <a name="input_network_data_plane"></a> [network\_data\_plane](#input\_network\_data\_plane) | AKS network dataplane. "azure" (default) or "cilium" (Azure CNI Powered by Cilium). "cilium" requires network\_plugin="azure" and network\_plugin\_mode="overlay". | `string` | `"azure"` | no |
 | <a name="input_network_plugin"></a> [network\_plugin](#input\_network\_plugin) | AKS network plugin. "azure" (recommended) or "kubenet". | `string` | `"azure"` | no |
 | <a name="input_network_plugin_mode"></a> [network\_plugin\_mode](#input\_network\_plugin\_mode) | AKS network plugin mode. "overlay" (recommended for new clusters) or null for legacy Azure CNI. | `string` | `"overlay"` | no |
+| <a name="input_network_policy"></a> [network\_policy](#input\_network\_policy) | Engine that enforces Kubernetes NetworkPolicy. "cilium" (recommended) requires network\_data\_plane="cilium". "azure" (Azure Network Policy Manager, retired on Linux on 2028-09-30) and "calico" require network\_data\_plane="azure". null (default) leaves it to AKS and keeps an existing cluster's setting. Enabling an engine on an existing cluster reimages every node; see "Network policy" in the README. | `string` | `null` | no |
 | <a name="input_node_groups"></a> [node\_groups](#input\_node\_groups) | Map of node-pool name to config. Exactly one pool must have mode="System"; if none specified, the first entry is defaulted to System. | <pre>map(object({<br/>    vm_size         = string<br/>    min_count       = number<br/>    max_count       = number<br/>    mode            = optional(string, "User")<br/>    os_disk_size_gb = optional(number, 128)<br/>    labels          = optional(map(string), {})<br/>    taints          = optional(list(string), [])<br/>    zones           = optional(list(string), [])<br/>  }))</pre> | n/a | yes |
 | <a name="input_node_subnet_cidr_block"></a> [node\_subnet\_cidr\_block](#input\_node\_subnet\_cidr\_block) | Node subnet CIDR when create\_vnet=true. | `string` | `"10.0.0.0/22"` | no |
 | <a name="input_node_subnet_service_endpoints"></a> [node\_subnet\_service\_endpoints](#input\_node\_subnet\_service\_endpoints) | Service endpoints to enable on the node subnet when create\_vnet=true, e.g. ["Microsoft.Storage"] for NFS Azure file shares. Ignored when create\_vnet=false. Configure the existing subnet directly instead. | `list(string)` | `[]` | no |
